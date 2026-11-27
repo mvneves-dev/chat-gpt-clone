@@ -1,0 +1,7 @@
+# Cole sua chave da API da OpenAI abaixo (sem aspas e sem espaços)
+OPENAI_API_KEY=cole_sua_chave_aqui
+
+# Modelo usado (pode trocar por qualquer modelo de chat da sua conta)
+OPENAI_MODEL=gpt-4o-mini
+
+PORT=3000
