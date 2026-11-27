@@ -17,4 +17,4 @@ npm start
 
 Requer Node.js 18 ou superior.
 
-Para trocar o modelo, edite `OPENAI_MODEL` no `.env`.
+
