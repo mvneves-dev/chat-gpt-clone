@@ -1,0 +1,75 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build ou empacotamento estatico
+        shell: bash
+        run: |
+          if [ -f package.json ]; then
+            npm ci || npm install
+            if grep -q '"vite"' package.json; then
+              npx vite build --base="/${{ github.event.repository.name }}/"
+            else
+              npm run build
+            fi
+            if [ -d dist ]; then
+              cp -r dist _pages_out
+            elif [ -d build ]; then
+              cp -r build _pages_out
+            else
+              echo "Pasta de build nao encontrada" && exit 1
+            fi
+          else
+            mkdir -p _pages_out
+            shopt -s dotglob
+            for f in *; do
+              [ "$f" = ".git" ] || [ "$f" = ".github" ] || [ "$f" = "_pages_out" ] && continue
+              cp -r "$f" _pages_out/
+            done
+          fi
+          if [ -f _pages_out/index.html ] && [ ! -f _pages_out/404.html ]; then
+            cp _pages_out/index.html _pages_out/404.html
+          fi
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "./_pages_out"
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
